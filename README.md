@@ -1,4 +1,4 @@
-# MediSlot — Clinic Appointment Booking System (ITUE301 Phase 1 & Phase 2)
+# MediSlot — Clinic Appointment Booking System 
 
 ## 1. Project Overview
 
