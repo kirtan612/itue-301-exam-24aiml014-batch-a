@@ -1,17 +1,34 @@
+const NodeCache = require('node-cache');
 const Doctor = require('../models/Doctor');
 const User = require('../models/User');
 
+const DOCTORS_CACHE_KEY = 'doctors:all';
+const DOCTORS_CACHE_TTL_SECONDS = 60;
+const cache = new NodeCache({ stdTTL: DOCTORS_CACHE_TTL_SECONDS });
+
 const getDoctors = async (req, res, next) => {
   try {
+    const cachedResponse = cache.get(DOCTORS_CACHE_KEY);
+    if (cachedResponse) {
+      res.set('X-Cache', 'HIT');
+      return res.status(200).json(cachedResponse);
+    }
+
     const doctors = await Doctor.find()
       .select('name specialization consultationFee isAvailable createdAt updatedAt')
-      .sort({ name: 1 });
+      .sort({ name: 1 })
+      .lean();
 
-    return res.status(200).json({
+    const responsePayload = {
       success: true,
       count: doctors.length,
       doctors,
-    });
+    };
+
+    cache.set(DOCTORS_CACHE_KEY, responsePayload, DOCTORS_CACHE_TTL_SECONDS);
+    res.set('X-Cache', 'MISS');
+
+    return res.status(200).json(responsePayload);
   } catch (err) {
     return next(err);
   }
@@ -34,6 +51,8 @@ const createDoctor = async (req, res, next) => {
       consultationFee: Number(consultationFee),
       isAvailable: typeof isAvailable === 'boolean' ? isAvailable : true,
     });
+
+    cache.del(DOCTORS_CACHE_KEY);
 
     return res.status(201).json({
       success: true,
@@ -75,6 +94,7 @@ const updateDoctor = async (req, res, next) => {
 
       doctor.isAvailable = req.body.isAvailable;
       await doctor.save();
+      cache.del(DOCTORS_CACHE_KEY);
 
       return res.status(200).json({
         success: true,
@@ -115,6 +135,8 @@ const updateDoctor = async (req, res, next) => {
       runValidators: true,
     });
 
+    cache.del(DOCTORS_CACHE_KEY);
+
     return res.status(200).json({
       success: true,
       message: 'Doctor record updated successfully.',
@@ -129,4 +151,5 @@ module.exports = {
   getDoctors,
   createDoctor,
   updateDoctor,
+  doctorsCache: cache,
 };

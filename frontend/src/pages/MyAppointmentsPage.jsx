@@ -1,64 +1,91 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { appointmentApi } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import AppointmentCard from '../components/AppointmentCard';
 import Loading from '../components/Loading';
 
 const MyAppointmentsPage = () => {
+  const { logout } = useAuth();
+  const navigate = useNavigate();
+
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [actionMessage, setActionMessage] = useState('');
+  const [actionError, setActionError] = useState('');
 
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [visitTypeFilter, setVisitTypeFilter] = useState('all');
-
-  const fetchMyAppointments = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const response = await appointmentApi.getMy();
-      setAppointments(response.data.appointments || []);
-    } catch (err) {
-      setError(
-        err.response?.data?.message || 'Failed to load your appointments.'
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [status, setStatus] = useState('All');
+  const [type, setType] = useState('All');
 
   useEffect(() => {
+    let isMounted = true;
+
+    const fetchMyAppointments = async () => {
+      setLoading(true);
+      setError('');
+      try {
+        const response = await appointmentApi.getMy();
+        if (isMounted) {
+          setAppointments(response.data.appointments || []);
+        }
+      } catch (err) {
+        if (err.response?.status === 401) {
+          logout();
+          navigate('/', { replace: true });
+          return;
+        }
+        if (isMounted) {
+          setError('Unable to load your appointments. Please try again.');
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
     fetchMyAppointments();
-  }, []);
+
+    return () => {
+      isMounted = false;
+    };
+  }, [logout, navigate]);
 
   const handleCancel = async (appointmentNo) => {
-    setError('');
+    setActionError('');
     setActionMessage('');
 
     const target = appointments.find((item) => item.appointmentNo === appointmentNo);
-    const identifier = target ? target._id : appointmentNo;
+    if (!target) {
+      setActionError('Unable to locate the selected appointment.');
+      return;
+    }
 
     try {
-      const response = await appointmentApi.cancel(identifier);
+      const response = await appointmentApi.cancel(target._id);
       const updated = response.data.appointment;
       setAppointments((prev) =>
-        prev.map((item) => (item.appointmentNo === appointmentNo ? updated : item))
+        prev.map((item) => (item._id === target._id ? updated : item))
       );
       setActionMessage(`Appointment ${appointmentNo} has been cancelled.`);
     } catch (err) {
-      setError(
-        err.response?.data?.message || 'Unable to cancel this appointment.'
+      if (err.response?.status === 401) {
+        logout();
+        navigate('/', { replace: true });
+        return;
+      }
+      setActionError(
+        err.response?.data?.message || 'Unable to cancel this appointment. Please try again.'
       );
     }
   };
 
-  const filteredAppointments = appointments.filter((appt) => {
-    const matchesStatus = statusFilter === 'all' || appt.status === statusFilter;
-    const matchesVisitType =
-      visitTypeFilter === 'all' || appt.visitType === visitTypeFilter;
-    return matchesStatus && matchesVisitType;
-  });
+  const filteredAppointments = appointments.filter(
+    (a) =>
+      (status === 'All' || a.status === status) &&
+      (type === 'All' || a.visitType === type)
+  );
 
   if (loading) {
     return <Loading message="Loading your appointments..." />;
@@ -79,6 +106,7 @@ const MyAppointmentsPage = () => {
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}
+      {actionError && <div className="alert alert-error">{actionError}</div>}
       {actionMessage && <div className="alert alert-success">{actionMessage}</div>}
 
       <div className="filter-bar">
@@ -86,15 +114,15 @@ const MyAppointmentsPage = () => {
           <label htmlFor="filter-status">Status:</label>
           <select
             id="filter-status"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
           >
-            <option value="all">All Statuses</option>
-            <option value="booked">Booked</option>
-            <option value="checked-in">Checked-in</option>
-            <option value="in-consultation">In Consultation</option>
-            <option value="completed">Completed</option>
-            <option value="cancelled">Cancelled</option>
+            <option value="All">All</option>
+            <option value="booked">booked</option>
+            <option value="checked-in">checked-in</option>
+            <option value="in-consultation">in-consultation</option>
+            <option value="completed">completed</option>
+            <option value="cancelled">cancelled</option>
           </select>
         </div>
 
@@ -102,12 +130,12 @@ const MyAppointmentsPage = () => {
           <label htmlFor="filter-visit-type">Visit Type:</label>
           <select
             id="filter-visit-type"
-            value={visitTypeFilter}
-            onChange={(e) => setVisitTypeFilter(e.target.value)}
+            value={type}
+            onChange={(e) => setType(e.target.value)}
           >
-            <option value="all">All Visit Types</option>
-            <option value="in-person">In-Person</option>
-            <option value="video">Video</option>
+            <option value="All">All</option>
+            <option value="in-person">in-person</option>
+            <option value="video">video</option>
           </select>
         </div>
       </div>

@@ -136,8 +136,9 @@ const BookAppointmentPage = () => {
 
           {bookedAppointment && (
             <div className="alert alert-success">
-              Appointment confirmed! Reference:{' '}
-              <strong>{bookedAppointment.appointmentNo}</strong> (₹{bookedAppointment.fee}).{' '}
+              Appointment booked successfully! Reference:{' '}
+              <strong>{bookedAppointment.appointmentNo}</strong> — Payable fee:{' '}
+              <strong>₹{bookedAppointment.fee}</strong>.{' '}
               <Link to="/my-appointments">Manage in My Appointments</Link>
             </div>
           )}

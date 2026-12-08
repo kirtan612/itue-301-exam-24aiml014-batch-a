@@ -4,10 +4,13 @@ const cors = require('cors');
 const connectDB = require('./config/db');
 const requestLogger = require('./middleware/requestLogger');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
+const { registerReminderListener } = require('./listeners/reminderListener');
 
 const authRoutes = require('./routes/authRoutes');
 const doctorRoutes = require('./routes/doctorRoutes');
 const appointmentRoutes = require('./routes/appointmentRoutes');
+
+registerReminderListener();
 
 const app = express();
 
@@ -15,6 +18,7 @@ app.use(
   cors({
     origin: process.env.CLIENT_URL || 'http://localhost:5173',
     credentials: true,
+    exposedHeaders: ['X-Cache'],
   })
 );
 app.use(express.json());

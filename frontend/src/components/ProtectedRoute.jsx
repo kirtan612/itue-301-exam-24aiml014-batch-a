@@ -2,7 +2,7 @@ import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getHomePath } from './NavBar';
 
-const ProtectedRoute = ({ allowedRoles, children }) => {
+const ProtectedRoute = ({ allowedRoles, redirectTo, children }) => {
   const { token, user, role } = useAuth();
 
   if (!token || !user) {
@@ -10,7 +10,7 @@ const ProtectedRoute = ({ allowedRoles, children }) => {
   }
 
   if (allowedRoles && !allowedRoles.includes(role)) {
-    return <Navigate to={getHomePath(role)} replace />;
+    return <Navigate to={redirectTo || getHomePath(role)} replace />;
   }
 
   return children;

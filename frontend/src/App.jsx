@@ -1,3 +1,4 @@
+import React, { Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import NavBar from './components/NavBar';
@@ -6,8 +7,9 @@ import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import BookAppointmentPage from './pages/BookAppointmentPage';
 import MyAppointmentsPage from './pages/MyAppointmentsPage';
-import DoctorPanel from './pages/DoctorPanel';
 import AdminDashboard from './pages/AdminDashboard';
+
+const DoctorPanel = React.lazy(() => import('./pages/DoctorPanel'));
 
 const App = () => {
   return (
@@ -40,8 +42,10 @@ const App = () => {
               <Route
                 path="/doctor"
                 element={
-                  <ProtectedRoute allowedRoles={['doctor']}>
-                    <DoctorPanel />
+                  <ProtectedRoute allowedRoles={['doctor']} redirectTo="/my-appointments">
+                    <Suspense fallback={<div>Loading doctor tools...</div>}>
+                      <DoctorPanel />
+                    </Suspense>
                   </ProtectedRoute>
                 }
               />

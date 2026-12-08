@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Appointment = require('../models/Appointment');
 const Doctor = require('../models/Doctor');
 const User = require('../models/User');
+const appointmentEvents = require('../events/appointmentEvents');
 const {
   STATUS_TRANSITIONS,
   calculateFee,
@@ -10,10 +11,15 @@ const {
 
 const findAppointmentByIdOrNumber = async (identifier) => {
   if (mongoose.Types.ObjectId.isValid(identifier)) {
-    const byId = await Appointment.findById(identifier);
-    if (byId) return byId;
+    return Appointment.findById(identifier);
   }
-  return Appointment.findOne({ appointmentNo: identifier });
+  if (/^MS\d+$/.test(identifier)) {
+    return Appointment.findOne({ appointmentNo: identifier });
+  }
+  const castError = new Error('Invalid appointment ID format.');
+  castError.name = 'CastError';
+  castError.path = 'id';
+  throw castError;
 };
 
 const createAppointment = async (req, res, next) => {
@@ -71,6 +77,13 @@ const createAppointment = async (req, res, next) => {
     });
 
     await appointment.populate('doctorId', 'name specialization consultationFee');
+
+    appointmentEvents.emit('appointment-booked', {
+      appointmentNo: appointment.appointmentNo,
+      doctorName: doctor.name,
+      date: appointment.date.toISOString().split('T')[0],
+      timeSlot: appointment.timeSlot,
+    });
 
     return res.status(201).json({
       success: true,
