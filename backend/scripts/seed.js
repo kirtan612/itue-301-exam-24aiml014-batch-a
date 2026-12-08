@@ -10,24 +10,32 @@ const DOCTORS_SEED = [
     specialization: 'Cardiology',
     consultationFee: 800,
     isAvailable: true,
+    email: 'doctor@medislot.com',
+    phone: '9876543210',
   },
   {
     name: 'Dr. Vikram Patel',
     specialization: 'Dermatology',
     consultationFee: 500,
     isAvailable: true,
+    email: 'vikram.patel@medislot.com',
+    phone: '9876543213',
   },
   {
     name: 'Dr. Meera Nair',
     specialization: 'Pediatrics',
     consultationFee: 600,
     isAvailable: true,
+    email: 'meera.nair@medislot.com',
+    phone: '9876543214',
   },
   {
     name: 'Dr. Rajesh Kulkarni',
     specialization: 'Orthopedics',
     consultationFee: 900,
     isAvailable: false,
+    email: 'rajesh.kulkarni@medislot.com',
+    phone: '9876543215',
   },
 ];
 
@@ -68,7 +76,6 @@ const seedDatabase = async () => {
   try {
     await connectDB();
 
-    const seededDoctors = [];
     for (const docData of DOCTORS_SEED) {
       let doctor = await Doctor.findOne({
         name: docData.name,
@@ -76,27 +83,29 @@ const seedDatabase = async () => {
       });
 
       if (!doctor) {
-        doctor = await Doctor.create(docData);
+        doctor = await Doctor.create({
+          name: docData.name,
+          specialization: docData.specialization,
+          consultationFee: docData.consultationFee,
+          isAvailable: docData.isAvailable,
+        });
         console.log(`Created doctor: ${doctor.name} (${doctor.specialization})`);
       } else {
         console.log(`Doctor already exists: ${doctor.name} (${doctor.specialization})`);
       }
-      seededDoctors.push(doctor);
+
+      const doctorUserResult = await upsertUser({
+        name: doctor.name,
+        email: docData.email,
+        password: 'Doctor@123',
+        phone: docData.phone,
+        role: 'doctor',
+        doctorId: doctor._id,
+      });
+      console.log(
+        `${doctorUserResult.created ? 'Created' : 'Verified'} doctor login: ${docData.email}`
+      );
     }
-
-    const primaryDoctor = seededDoctors[0];
-
-    const doctorUserResult = await upsertUser({
-      name: primaryDoctor.name,
-      email: 'doctor@medislot.com',
-      password: 'Doctor@123',
-      phone: '9876543210',
-      role: 'doctor',
-      doctorId: primaryDoctor._id,
-    });
-    console.log(
-      `${doctorUserResult.created ? 'Created' : 'Verified'} doctor login: doctor@medislot.com`
-    );
 
     const adminUserResult = await upsertUser({
       name: 'MediSlot Admin',

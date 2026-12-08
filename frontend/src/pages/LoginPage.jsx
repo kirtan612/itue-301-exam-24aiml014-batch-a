@@ -9,7 +9,7 @@ const LoginPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [email, setEmail] = useState(location.state?.registeredEmail || '');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState(location.state?.message || '');
@@ -49,12 +49,6 @@ const LoginPage = () => {
     }
   };
 
-  const fillDemoCredentials = (demoEmail, demoPassword) => {
-    setEmail(demoEmail);
-    setPassword(demoPassword);
-    setError('');
-  };
-
   return (
     <div className="auth-wrapper">
       <div className="auth-card">
@@ -66,7 +60,7 @@ const LoginPage = () => {
         {successMessage && <div className="alert alert-success">{successMessage}</div>}
         {error && <div className="alert alert-error">{error}</div>}
 
-        <form className="form-stack" onSubmit={handleSubmit} noValidate>
+        <form className="form-stack" onSubmit={handleSubmit} autoComplete="off" noValidate>
           <div className="form-group">
             <label htmlFor="login-email" className="form-label">
               Email Address
@@ -78,7 +72,7 @@ const LoginPage = () => {
               placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
+              autoComplete="off"
               required
             />
           </div>
@@ -94,7 +88,7 @@ const LoginPage = () => {
               placeholder="Enter your password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
+              autoComplete="new-password"
               required
             />
           </div>
@@ -103,33 +97,6 @@ const LoginPage = () => {
             {submitting ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
-
-        <div className="demo-box">
-          <div className="demo-box-title">Seeded Demo Accounts (Quick Fill):</div>
-          <div className="demo-btn-row">
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => fillDemoCredentials('patient@medislot.com', 'Patient@123')}
-            >
-              Patient Demo
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => fillDemoCredentials('doctor@medislot.com', 'Doctor@123')}
-            >
-              Doctor Demo
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => fillDemoCredentials('admin@medislot.com', 'Admin@123')}
-            >
-              Admin Demo
-            </button>
-          </div>
-        </div>
 
         <div className="auth-footer">
           New patient? <Link to="/register">Create a patient account</Link>
